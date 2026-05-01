@@ -1,0 +1,24 @@
+{
+  "name": "topotrek",
+  "version": "1.0.0",
+  "description": "高精度地理空间建模荒野徒步安全规划系统",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "solid-js": "^1.8.15",
+    "three": "^0.161.0",
+    "framer-motion": "^11.0.8",
+    "idb": "^8.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.2",
+    "vite": "^5.1.6",
+    "vite-plugin-solid": "^2.10.1",
+    "@types/three": "^0.161.2"
+  }
+}
