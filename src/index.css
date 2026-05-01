@@ -597,3 +597,82 @@ body {
 .w-full {
   width: 100%;
 }
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.tooltip-box {
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 8px;
+}
+
+.text-muted {
+  color: var(--text-secondary);
+}
+
+.text-md {
+  font-size: 0.95rem;
+}
+
+.alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.alert-warning {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.risk-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  background: var(--risk-bg);
+  border-left: 3px solid var(--risk-border);
+  border-radius: 8px;
+}
+
+.risk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.risk-type {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--risk-color);
+}
+
+.risk-badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.risk-description {
+  font-size: 0.8rem;
+  color: #e0e0e0;
+  margin-bottom: 4px;
+}
+
+.risk-recommendation {
+  font-size: 0.75rem;
+  color: #a0a0a0;
+}

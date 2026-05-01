@@ -1,5 +1,4 @@
-import { createSignal, onMount } from 'solid-js'
-import { motion, AnimatePresence } from 'framer-motion'
+import { createSignal, onMount, Show, For } from 'solid-js'
 import TerrainViewer from './components/TerrainViewer'
 import ElevationProfile from './components/ElevationProfile'
 import StaminaMonitor from './components/StaminaMonitor'
@@ -45,6 +44,7 @@ const App = () => {
   const [analysisWorker, setAnalysisWorker] = createSignal<Worker | null>(null)
   const [cacheInfo, setCacheInfo] = createSignal({ totalTiles: 0, totalSize: 0 })
   const [hoveredPointIndex, setHoveredPointIndex] = createSignal<number | null>(null)
+  const [showResults, setShowResults] = createSignal(false)
 
   onMount(async () => {
     const worker = new Worker(new URL('./workers/pathAnalysis.worker.ts', import.meta.url), {
@@ -86,6 +86,7 @@ const App = () => {
     
     setIsLoading(true)
     setLoadingProgress(0)
+    setShowResults(false)
     
     try {
       const points = await generatePathBetween(start, end, 60)
@@ -134,6 +135,7 @@ const App = () => {
       }
       
       setCurrentPath(path)
+      setShowResults(true)
       
       const worker = analysisWorker()
       if (worker) {
@@ -180,6 +182,56 @@ const App = () => {
     return `${minutes}分钟`
   }
 
+  const getDifficultyColor = (difficulty: string | undefined) => {
+    switch (difficulty) {
+      case 'easy': return '#10b981'
+      case 'moderate': return '#f59e0b'
+      case 'hard': return '#ef4444'
+      case 'extreme': return '#dc2626'
+      default: return '#10b981'
+    }
+  }
+
+  const getDifficultyText = (difficulty: string | undefined) => {
+    switch (difficulty) {
+      case 'easy': return '简单'
+      case 'moderate': return '中等'
+      case 'hard': return '困难'
+      case 'extreme': return '极端'
+      default: return '-'
+    }
+  }
+
+  const getRiskSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'critical': return '#dc2626'
+      case 'high': return '#ef4444'
+      case 'medium': return '#f59e0b'
+      case 'low': return '#10b981'
+      default: return '#10b981'
+    }
+  }
+
+  const getRiskTypeText = (type: string) => {
+    switch (type) {
+      case 'gradient': return '⚠️ 坡度风险'
+      case 'elevation': return '⛰️ 海拔风险'
+      case 'distance': return '📍 距离风险'
+      case 'weather': return '🌤️ 天气风险'
+      default: return '风险'
+    }
+  }
+
+  const getRiskSeverityText = (severity: string) => {
+    switch (severity) {
+      case 'critical': return '严重'
+      case 'high': return '高'
+      case 'medium': return '中'
+      case 'low': return '低'
+      default: return '低'
+    }
+  }
+
   return (
     <div class="app-container">
       <div class="main-panel">
@@ -189,105 +241,69 @@ const App = () => {
           path={pathPoints()}
         />
         
-        <AnimatePresence>
-          {state.isLoading && (
-            <motion.div
-              class="loading-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <div class="spinner" />
-              <div class="loading-text">
-                正在生成路径... {state.loadingProgress}%
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <Show when={state.isLoading}>
+          <div class="loading-overlay">
+            <div class="spinner" />
+            <div class="loading-text">
+              正在生成路径... {state.loadingProgress}%
+            </div>
+          </div>
+        </Show>
         
-        {pathPoints().length > 0 && (
+        <Show when={pathPoints().length > 0}>
           <div class="hud-overlay">
-            <motion.div
-              class="hud-item"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-            >
+            <div class="hud-item">
               <div class="hud-label">总距离</div>
               <div class="hud-value">
                 {state.currentPath ? formatDistance(state.currentPath.totalDistance) : '-'}
               </div>
-            </motion.div>
+            </div>
             
-            <motion.div
-              class="hud-item"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
+            <div class="hud-item">
               <div class="hud-label">海拔增益</div>
               <div class="hud-value">
                 {state.currentPath ? `${Math.round(state.currentPath.totalElevationGain)}m` : '-'}
               </div>
-            </motion.div>
+            </div>
             
-            <motion.div
-              class="hud-item"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
+            <div class="hud-item">
               <div class="hud-label">预计时间</div>
               <div class="hud-value">
                 {state.currentPath ? formatTime(state.currentPath.estimatedTime) : '-'}
               </div>
-            </motion.div>
+            </div>
             
-            <motion.div
+            <div 
               class="hud-item"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              style={{
-                color: state.currentPath?.difficulty === 'easy' ? '#10b981' :
-                       state.currentPath?.difficulty === 'moderate' ? '#f59e0b' :
-                       state.currentPath?.difficulty === 'hard' ? '#ef4444' : '#dc2626'
-              }}
+              style={{ color: getDifficultyColor(state.currentPath?.difficulty) }}
             >
               <div class="hud-label">难度</div>
               <div class="hud-value">
-                {state.currentPath?.difficulty === 'easy' ? '简单' :
-                 state.currentPath?.difficulty === 'moderate' ? '中等' :
-                 state.currentPath?.difficulty === 'hard' ? '困难' :
-                 state.currentPath?.difficulty === 'extreme' ? '极端' : '-'}
+                {getDifficultyText(state.currentPath?.difficulty)}
               </div>
-            </motion.div>
+            </div>
           </div>
-        )}
+        </Show>
         
         <div class="controls-overlay">
-          <motion.button
+          <button
             class="control-btn"
             onClick={() => setTerrainCenter({
               lat: parseFloat(startLat()),
               lng: parseFloat(startLng())
             })}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
             title="回到起点"
           >
             ⌂
-          </motion.button>
+          </button>
           
-          <motion.button
+          <button
             class="control-btn"
             onClick={handleClearCache}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
             title="清除缓存"
           >
             🗑
-          </motion.button>
+          </button>
         </div>
       </div>
       
@@ -301,14 +317,8 @@ const App = () => {
           <div class="panel-section">
             <h2>路径规划</h2>
             
-            <div style={{ marginBottom: '12px' }}>
-              <div style={{ 
-                fontSize: '0.8rem', 
-                color: '#a0a0a0', 
-                marginBottom: '8px' 
-              }}>
-                起点坐标
-              </div>
+            <div class="form-group">
+              <div class="form-label">起点坐标</div>
               <div class="coordinate-input">
                 <div class="input-group">
                   <label>纬度</label>
@@ -331,14 +341,8 @@ const App = () => {
               </div>
             </div>
             
-            <div style={{ marginBottom: '16px' }}>
-              <div style={{ 
-                fontSize: '0.8rem', 
-                color: '#a0a0a0', 
-                marginBottom: '8px' 
-              }}>
-                终点坐标
-              </div>
+            <div class="form-group">
+              <div class="form-label">终点坐标</div>
               <div class="coordinate-input">
                 <div class="input-group">
                   <label>纬度</label>
@@ -361,189 +365,143 @@ const App = () => {
               </div>
             </div>
             
-            <motion.button
+            <button
               class="btn btn-primary"
               onClick={generatePath}
               disabled={state.isLoading}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              style={{ width: '100%' }}
             >
               {state.isLoading ? '生成中...' : '生成徒步路径'}
-            </motion.button>
+            </button>
           </div>
           
-          <AnimatePresence>
-            {pathPoints().length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-              >
-                <div class="panel-section">
-                  <h2>海拔剖面</h2>
-                  <ElevationProfile
-                    points={pathPoints()}
-                    onPointHover={setHoveredPointIndex}
-                  />
-                  
-                  {hoveredPointIndex() !== null && pathPoints()[hoveredPointIndex()!] && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      style={{
-                        marginTop: '12px',
-                        padding: '12px',
-                        background: 'rgba(59, 130, 246, 0.1)',
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
-                        borderRadius: '8px'
-                      }}
-                    >
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                        <div>
-                          <div style={{ fontSize: '0.75rem', color: '#a0a0a0' }}>海拔</div>
-                          <div style={{ fontSize: '1rem', fontWeight: 600 }}>
-                            {Math.round(pathPoints()[hoveredPointIndex()!].elevation)}m
-                          </div>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '0.75rem', color: '#a0a0a0' }}>坡度</div>
-                          <div style={{ 
-                            fontSize: '1rem', 
-                            fontWeight: 600,
-                            color: (pathPoints()[hoveredPointIndex()!].gradient || 0) > 0 ? '#ef4444' : '#10b981'
-                          }}>
-                            {(pathPoints()[hoveredPointIndex()!].gradient || 0).toFixed(1)}%
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
+          <Show when={showResults() && pathPoints().length > 0}>
+            <div>
+              <div class="panel-section">
+                <h2>海拔剖面</h2>
+                <ElevationProfile
+                  points={pathPoints()}
+                  onPointHover={setHoveredPointIndex}
+                />
                 
-                <div class="panel-section">
-                  <h2>地形信息</h2>
-                  <div class="terrain-info">
-                    <div class="terrain-info-item">
-                      <div class="terrain-info-label">最高海拔</div>
-                      <div class="terrain-info-value">
-                        {pathPoints().length > 0 ? 
-                          `${Math.round(Math.max(...pathPoints().map(p => p.elevation)))}m` : '-'}
+                <Show when={hoveredPointIndex() !== null && pathPoints()[hoveredPointIndex()!]}>
+                  <div class="tooltip-box">
+                    <div class="grid-2-col">
+                      <div>
+                        <div class="text-sm text-muted">海拔</div>
+                        <div class="text-lg font-semibold">
+                          {Math.round(pathPoints()[hoveredPointIndex()!].elevation)}m
+                        </div>
                       </div>
-                    </div>
-                    <div class="terrain-info-item">
-                      <div class="terrain-info-label">最低海拔</div>
-                      <div class="terrain-info-value">
-                        {pathPoints().length > 0 ? 
-                          `${Math.round(Math.min(...pathPoints().map(p => p.elevation)))}m` : '-'}
-                      </div>
-                    </div>
-                    <div class="terrain-info-item">
-                      <div class="terrain-info-label">平均坡度</div>
-                      <div class="terrain-info-value">
-                        {pathPoints().length > 1 ? 
-                          `${(pathPoints().slice(1).reduce((sum, p) => sum + Math.abs(p.gradient || 0), 0) / (pathPoints().length - 1)).toFixed(1)}%` : '-'}
-                      </div>
-                    </div>
-                    <div class="terrain-info-item">
-                      <div class="terrain-info-label">最大坡度</div>
-                      <div class="terrain-info-value">
-                        {pathPoints().length > 0 ? 
-                          `${Math.max(...pathPoints().map(p => Math.abs(p.gradient || 0))).toFixed(1)}%` : '-'}
+                      <div>
+                        <div class="text-sm text-muted">坡度</div>
+                        <div 
+                          class="text-lg font-semibold"
+                          style={{
+                            color: (pathPoints()[hoveredPointIndex()!].gradient || 0) > 0 ? '#ef4444' : '#10b981'
+                          }}
+                        >
+                          {(pathPoints()[hoveredPointIndex()!].gradient || 0).toFixed(1)}%
+                        </div>
                       </div>
                     </div>
                   </div>
+                </Show>
+              </div>
+              
+              <div class="panel-section">
+                <h2>地形信息</h2>
+                <div class="terrain-info">
+                  <div class="terrain-info-item">
+                    <div class="terrain-info-label">最高海拔</div>
+                    <div class="terrain-info-value">
+                      {pathPoints().length > 0 ? 
+                        `${Math.round(Math.max(...pathPoints().map(p => p.elevation)))}m` : '-'}
+                    </div>
+                  </div>
+                  <div class="terrain-info-item">
+                    <div class="terrain-info-label">最低海拔</div>
+                    <div class="terrain-info-value">
+                      {pathPoints().length > 0 ? 
+                        `${Math.round(Math.min(...pathPoints().map(p => p.elevation)))}m` : '-'}
+                    </div>
+                  </div>
+                  <div class="terrain-info-item">
+                    <div class="terrain-info-label">平均坡度</div>
+                    <div class="terrain-info-value">
+                      {pathPoints().length > 1 ? 
+                        `${(pathPoints().slice(1).reduce((sum, p) => sum + Math.abs(p.gradient || 0), 0) / (pathPoints().length - 1)).toFixed(1)}%` : '-'}
+                    </div>
+                  </div>
+                  <div class="terrain-info-item">
+                    <div class="terrain-info-label">最大坡度</div>
+                    <div class="terrain-info-value">
+                      {pathPoints().length > 0 ? 
+                        `${Math.max(...pathPoints().map(p => Math.abs(p.gradient || 0))).toFixed(1)}%` : '-'}
+                    </div>
+                  </div>
                 </div>
-                
-                <div class="panel-section">
-                  <h2>体力监测</h2>
-                  <StaminaMonitor
-                    metrics={state.staminaMetrics}
-                    estimate={state.analysisResult?.staminaEstimate}
-                    waypoints={pathPoints()}
-                    onStaminaChange={handleStaminaChange}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </div>
+              
+              <div class="panel-section">
+                <h2>体力监测</h2>
+                <StaminaMonitor
+                  metrics={state.staminaMetrics}
+                  estimate={state.analysisResult?.staminaEstimate}
+                  waypoints={pathPoints()}
+                  onStaminaChange={handleStaminaChange}
+                />
+              </div>
+            </div>
+          </Show>
           
-          <AnimatePresence>
-            {state.analysisResult && state.analysisResult.riskFactors.length > 0 && (
-              <motion.div
-                class="panel-section"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 }}
-              >
-                <h2>风险评估</h2>
-                {state.analysisResult.riskFactors.map((risk, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.4 + index * 0.1 }}
-                    style={{
-                      padding: '12px',
-                      marginBottom: '8px',
-                      background: risk.severity === 'critical' ? 'rgba(239, 68, 68, 0.15)' :
-                                 risk.severity === 'high' ? 'rgba(239, 68, 68, 0.1)' :
-                                 risk.severity === 'medium' ? 'rgba(245, 158, 11, 0.1)' :
-                                 'rgba(16, 185, 129, 0.1)',
-                      borderLeft: `3px solid ${
-                        risk.severity === 'critical' ? '#dc2626' :
-                        risk.severity === 'high' ? '#ef4444' :
-                        risk.severity === 'medium' ? '#f59e0b' : '#10b981'
-                      }`,
-                      borderRadius: '8px'
-                    }}
-                  >
-                    <div style={{ 
-                      display: 'flex', 
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '4px'
-                    }}>
-                      <span style={{ 
-                        fontSize: '0.85rem', 
-                        fontWeight: 600,
-                        color: risk.severity === 'critical' ? '#dc2626' :
-                               risk.severity === 'high' ? '#ef4444' :
-                               risk.severity === 'medium' ? '#f59e0b' : '#10b981'
-                      }}>
-                        {risk.type === 'gradient' ? '⚠️ 坡度风险' :
-                         risk.type === 'elevation' ? '⛰️ 海拔风险' :
-                         risk.type === 'distance' ? '📍 距离风险' :
-                         risk.type === 'weather' ? '🌤️ 天气风险' : '风险'}
-                      </span>
-                      <span style={{
-                        fontSize: '0.7rem',
-                        padding: '2px 8px',
-                        borderRadius: '4px',
-                        background: risk.severity === 'critical' ? 'rgba(220, 38, 38, 0.2)' :
-                                   risk.severity === 'high' ? 'rgba(239, 68, 68, 0.2)' :
-                                   risk.severity === 'medium' ? 'rgba(245, 158, 11, 0.2)' :
-                                   'rgba(16, 185, 129, 0.2)',
-                        color: risk.severity === 'critical' ? '#dc2626' :
-                               risk.severity === 'high' ? '#ef4444' :
-                               risk.severity === 'medium' ? '#f59e0b' : '#10b981'
-                      }}>
-                        {risk.severity === 'critical' ? '严重' :
-                         risk.severity === 'high' ? '高' :
-                         risk.severity === 'medium' ? '中' : '低'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: '#e0e0e0', marginBottom: '4px' }}>
-                      {risk.description}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: '#a0a0a0' }}>
-                      💡 {risk.recommendation}
-                    </div>
-                  </motion.div>
-                ))}
-              </motion.div>
+          <Show when={state.analysisResult}>
+            {(result) => (
+              <Show when={result().riskFactors.length > 0}>
+                <div class="panel-section">
+                  <h2>风险评估</h2>
+                  <For each={result().riskFactors}>
+                    {(risk) => (
+                      <div 
+                        class="risk-item"
+                        style={{
+                          '--risk-bg': risk.severity === 'critical' ? 'rgba(239, 68, 68, 0.15)' :
+                                     risk.severity === 'high' ? 'rgba(239, 68, 68, 0.1)' :
+                                     risk.severity === 'medium' ? 'rgba(245, 158, 11, 0.1)' :
+                                     'rgba(16, 185, 129, 0.1)',
+                          '--risk-border': getRiskSeverityColor(risk.severity),
+                          '--risk-color': getRiskSeverityColor(risk.severity)
+                        } as any}
+                      >
+                        <div class="risk-header">
+                          <span class="risk-type">
+                            {getRiskTypeText(risk.type)}
+                          </span>
+                          <span 
+                            class="risk-badge"
+                            style={{
+                              background: risk.severity === 'critical' ? 'rgba(220, 38, 38, 0.2)' :
+                                         risk.severity === 'high' ? 'rgba(239, 68, 68, 0.2)' :
+                                         risk.severity === 'medium' ? 'rgba(245, 158, 11, 0.2)' :
+                                         'rgba(16, 185, 129, 0.2)',
+                              color: getRiskSeverityColor(risk.severity)
+                            }}
+                          >
+                            {getRiskSeverityText(risk.severity)}
+                          </span>
+                        </div>
+                        <div class="risk-description">
+                          {risk.description}
+                        </div>
+                        <div class="risk-recommendation">
+                          💡 {risk.recommendation}
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </div>
+              </Show>
             )}
-          </AnimatePresence>
+          </Show>
         </div>
         
         <div class="status-bar">

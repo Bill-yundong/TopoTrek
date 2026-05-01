@@ -1,5 +1,4 @@
-import { createSignal, createEffect } from 'solid-js'
-import { motion, AnimatePresence } from 'framer-motion'
+import { createSignal, createEffect, Show } from 'solid-js'
 import type { StaminaMetrics, StaminaEstimate, ElevationPoint } from '../types'
 
 interface StaminaMonitorProps {
@@ -94,153 +93,91 @@ const StaminaMonitor = (props: StaminaMonitorProps) => {
         <span class="stat-card-title">体力监测</span>
         <span style={{ 
           color: getStaminaColor(displayStamina()),
-          fontWeight: 600,
-          fontSize: '1.1rem'
+          'font-weight': 600,
+          'font-size': '1.1rem'
         }}>
           {Math.round(displayStamina())}%
         </span>
       </div>
       
       <div class="progress-bar">
-        <motion.div
+        <div 
           class={`progress-fill ${getStaminaClass(displayStamina())}`}
           style={{ width: `${displayStamina()}%` }}
-          animate={{ width: `${displayStamina()}%` }}
-          transition={{ duration: 0.3 }}
         />
       </div>
       
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: '1fr 1fr', 
-        gap: '12px', 
-        marginTop: '16px' 
-      }}>
+      <div class="grid-2-col mt-4">
         <div>
-          <div style={{ fontSize: '0.75rem', color: '#a0a0a0', marginBottom: '4px' }}>
-            消耗速率
-          </div>
-          <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>
-            {props.metrics.consumptionRate.toFixed(2)}/100m
-          </div>
+          <div class="text-sm text-muted">消耗速率</div>
+          <div class="text-md font-semibold">{props.metrics.consumptionRate.toFixed(2)}/100m</div>
         </div>
         
         <div>
-          <div style={{ fontSize: '0.75rem', color: '#a0a0a0', marginBottom: '4px' }}>
-            恢复速率
-          </div>
-          <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>
-            {props.metrics.recoveryRate.toFixed(2)}/km
-          </div>
+          <div class="text-sm text-muted">恢复速率</div>
+          <div class="text-md font-semibold">{props.metrics.recoveryRate.toFixed(2)}/km</div>
         </div>
         
         <div>
-          <div style={{ fontSize: '0.75rem', color: '#a0a0a0', marginBottom: '4px' }}>
-            剩余时间
-          </div>
-          <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>
-            {formatTime(props.metrics.estimatedRemaining)}
-          </div>
+          <div class="text-sm text-muted">剩余时间</div>
+          <div class="text-md font-semibold">{formatTime(props.metrics.estimatedRemaining)}</div>
         </div>
         
         <div>
-          <div style={{ fontSize: '0.75rem', color: '#a0a0a0', marginBottom: '4px' }}>
-            临界阈值
-          </div>
-          <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#ef4444' }}>
-            {props.metrics.criticalThreshold}%
-          </div>
+          <div class="text-sm text-muted">临界阈值</div>
+          <div class="text-md font-semibold text-danger">{props.metrics.criticalThreshold}%</div>
         </div>
       </div>
       
-      <AnimatePresence>
-        {props.estimate && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #2a2a3a' }}
+      <Show when={props.estimate}>
+        <div class="mt-4 pt-4" style={{ 'border-top': '1px solid #2a2a3a' }}>
+          <div class="text-sm text-muted mb-2">预测最低体力</div>
+          <div 
+            class="text-xl font-bold"
+            style={{ color: getStaminaColor(props.estimate!.lowestStamina) }}
           >
-            <div style={{ fontSize: '0.8rem', color: '#a0a0a0', marginBottom: '8px' }}>
-              预测最低体力
+            {Math.round(props.estimate!.lowestStamina)}%
+          </div>
+          
+          <Show when={props.estimate!.criticalPoints.length > 0}>
+            <div class="alert alert-warning mt-3">
+              <div class="text-sm font-semibold text-warning">
+                ⚠️ 检测到 {props.estimate!.criticalPoints.length} 个体力临界点
+              </div>
+              <div class="text-sm text-muted mt-1">
+                建议在路径前准备额外补给
+              </div>
             </div>
-            <div style={{ 
-              fontSize: '1.3rem', 
-              fontWeight: 700,
-              color: getStaminaColor(props.estimate.lowestStamina)
-            }}>
-              {Math.round(props.estimate.lowestStamina)}%
-            </div>
-            
-            {props.estimate.criticalPoints.length > 0 && (
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                style={{
-                  marginTop: '12px',
-                  padding: '10px 12px',
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: '8px'
-                }}
-              >
-                <div style={{ 
-                  fontSize: '0.75rem', 
-                  color: '#ef4444', 
-                  fontWeight: 600,
-                  marginBottom: '4px'
-                }}>
-                  ⚠️ 检测到 {props.estimate.criticalPoints.length} 个体力临界点
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#a0a0a0' }}>
-                  建议在路径前准备额外补给
-                </div>
-              </motion.div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </Show>
+        </div>
+      </Show>
       
-      {props.waypoints && props.waypoints.length >= 2 && (
-        <div style={{ 
-          display: 'flex', 
-          gap: '8px', 
-          marginTop: '16px',
-          paddingTop: '16px',
-          borderTop: '1px solid #2a2a3a'
-        }}>
-          {!isAnimating() ? (
-            <motion.button
-              class="btn btn-primary"
-              style={{ flex: 1, padding: '10px 16px', fontSize: '0.85rem' }}
+      <Show when={props.waypoints && props.waypoints!.length >= 2}>
+        <div class="flex gap-2 mt-4 pt-4" style={{ 'border-top': '1px solid #2a2a3a' }}>
+          <Show when={!isAnimating()}>
+            <button
+              class="btn btn-primary flex-1"
               onClick={simulateHiking}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
             >
               ▶ 模拟徒步
-            </motion.button>
-          ) : (
-            <motion.button
-              class="btn btn-secondary"
-              style={{ flex: 1, padding: '10px 16px', fontSize: '0.85rem' }}
+            </button>
+          </Show>
+          <Show when={isAnimating()}>
+            <button
+              class="btn btn-secondary flex-1"
               onClick={stopSimulation}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
             >
               ⏸ 暂停
-            </motion.button>
-          )}
-          <motion.button
+            </button>
+          </Show>
+          <button
             class="btn btn-secondary"
-            style={{ padding: '10px 16px', fontSize: '0.85rem' }}
             onClick={resetSimulation}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
           >
             ↺ 重置
-          </motion.button>
+          </button>
         </div>
-      )}
+      </Show>
     </div>
   )
 }

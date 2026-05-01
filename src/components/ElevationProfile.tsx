@@ -1,5 +1,4 @@
 import { createEffect, createSignal } from 'solid-js'
-import { motion } from 'framer-motion'
 import type { ElevationPoint } from '../types'
 
 interface ElevationProfileProps {
@@ -264,7 +263,7 @@ const ElevationProfile = (props: ElevationProfileProps) => {
   if (props.points.length < 2) {
     return (
       <div class="elevation-profile">
-        <div class="flex-center" style={{ height: '100%' as any, color: '#a0a0a0' as any, 'font-size': '0.9rem' as any }}>
+        <div class="flex-center" style={{ height: '100%', color: '#a0a0a0', 'font-size': '0.9rem' }}>
           选择起点和终点以查看海拔剖面图
         </div>
       </div>
@@ -272,19 +271,14 @@ const ElevationProfile = (props: ElevationProfileProps) => {
   }
 
   return (
-    <motion.div
-      class="elevation-profile"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <div class="elevation-profile">
       <canvas
         ref={canvasRef}
         class="elevation-canvas"
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       />
-    </motion.div>
+    </div>
   )
 }
 
